@@ -260,7 +260,49 @@ body.pblack #pv #pvblank{display:inline-block}
  </aside>
 </section>
 
+<section class="slide" data-act="Open" data-mode="none" data-title="Three tools, three jobs">
+ <h2>Three tools, <span class="accent">three jobs</span></h2>
+ <div class="menu">
+  <div class="course" data-step="1" style="border-color:var(--argo)"><h3 style="color:var(--argo)">Argo CD</h3><p><b>Git &rarr; cluster</b><br>Watches a Git path and makes the cluster match it.</p></div>
+  <div class="course" data-step="2" style="border-color:var(--aws)"><h3 style="color:var(--aws)">ACK</h3><p><b>Kubernetes object &rarr; AWS resource</b><br>An RDS instance becomes a <code>DBInstance</code> you can apply.</p></div>
+  <div class="course" data-step="3" style="border-color:var(--kro)"><h3 style="color:var(--kro)">kro</h3><p><b>One API &rarr; many objects</b><br>You define a kind. kro builds everything behind it, in order.</p></div>
+ </div>
+ <div class="sub" data-step="4" style="margin:36px 0 0;text-align:center">All three are reconcile loops: compare what you declared with what exists, fix the difference, repeat.</div>
+ <aside class="notes">
+  <p>⏱ Extra, about 1:30. Not in the 60-minute plan: cut it if the talk runs long.</p>
+  <p>One job each. Argo CD moves things from Git into the cluster. ACK moves things from the cluster into AWS. kro lets you hide many objects behind one API of your own. They stack: Git, then Argo CD, then kro, then ACK, then AWS.</p>
+  <p>The thing they share is the loop. Each one runs a controller that keeps comparing the declared state with the real state and fixing the difference. That is why a change in Git is enough, and why a manual change gets reverted. Each act introduces one of the three, just before we use it.</p>
+ </aside>
+</section>
+
 <!-- =============================================================== ACT 1 ADOPT -->
+<section class="slide" data-act="1 · Adopt" data-mode="none" data-title="ACK in one slide">
+ <h2>ACK: <span class="accent">AWS resources as Kubernetes objects</span></h2>
+ <div class="cols c64">
+  <svg class="dia" viewBox="0 0 760 620">
+   <g data-step="1"><rect class="box k8s" x="10" y="40" width="230" height="140" rx="18"/><text class="lbl-s" x="125" y="100" text-anchor="middle">DBInstance</text><text class="sm" x="125" y="136" text-anchor="middle">an object you apply</text></g>
+   <g data-step="2"><path class="ar aws" d="M240 110 H280"/><rect class="box aws" x="285" y="40" width="190" height="140" rx="18"/><text class="lbl-s" x="380" y="100" text-anchor="middle">ACK</text><text class="sm" x="380" y="136" text-anchor="middle">rds-controller</text></g>
+   <g data-step="3"><path class="ar aws" d="M475 110 H515"/><rect class="box aws" x="520" y="40" width="230" height="140" rx="18"/><text class="lbl-s" x="635" y="100" text-anchor="middle">RDS instance</text><text class="sm" x="635" y="136" text-anchor="middle">in your AWS account</text></g>
+   <g data-step="4"><path class="ar aws flow" d="M635 190 C 635 330, 380 330, 380 190"/><text class="lbl-s" x="508" y="372" text-anchor="middle" style="fill:#ff9900">compare · fix · repeat</text></g>
+  </svg>
+  <pre class="code xs" data-file="gitops/hub/brownfield/postgres.yaml" data-hl="2,6,8">
+apiVersion: rds.services.k8s.aws/v1alpha1
+kind: DBInstance
+metadata:
+  name: encabulator-pg
+spec:
+  dbInstanceIdentifier: encabulator-pg
+  engine: postgres
+  dbInstanceClass: db.t4g.medium
+  </pre>
+ </div>
+ <aside class="notes">
+  <p>⏱ Extra, about 1:00. Not in the 60-minute plan: cut it if the talk runs long.</p>
+  <p>Build 1: you apply an object whose kind is an AWS resource. Build 2: an ACK controller (here the RDS one) reads it. Build 3: it calls the AWS API, so the real instance matches the spec. Build 4: it keeps checking. Change <code>dbInstanceClass</code> in the object and ACK modifies the instance.</p>
+  <p>One controller per AWS service, and every one follows the same pattern. In this act the instance already exists, so ACK adopts it instead of creating one.</p>
+ </aside>
+</section>
+
 <section class="slide" data-act="1 · Adopt" data-mode="baked" data-title="Where we start">
  <h2>Where we start: <span class="accent">us-west-2</span></h2>
  <svg class="dia" viewBox="0 0 1700 740">
@@ -574,6 +616,36 @@ resources:
 </section>
 
 <!-- =============================================================== ACT 2 PACKAGE -->
+<section class="slide" data-act="2 · Package" data-mode="none" data-title="kro in one slide">
+ <h2>kro: <span class="accent">one API for many objects</span></h2>
+ <div class="cols c64">
+  <svg class="dia" viewBox="0 0 760 620">
+   <g data-step="1"><rect class="box k8s" x="10" y="40" width="230" height="140" rx="18"/><text class="lbl-s" x="125" y="100" text-anchor="middle">Encabulator</text><text class="sm" x="125" y="136" text-anchor="middle">an object you apply</text></g>
+   <g data-step="2"><path class="ar kro" d="M240 110 H280"/><rect class="box kro" x="285" y="40" width="190" height="140" rx="18"/><text class="lbl-s" x="380" y="100" text-anchor="middle">kro</text><text class="sm" x="380" y="136" text-anchor="middle">uses the RGD</text></g>
+   <g data-step="3"><path class="ar kro" d="M475 110 H515"/><rect class="box kro" x="520" y="40" width="230" height="140" rx="18"/><text class="lbl-s" x="635" y="100" text-anchor="middle">Many objects</text><text class="sm" x="635" y="136" text-anchor="middle">Workloads, DB, cache</text></g>
+   <g data-step="4"><path class="ar kro flow" d="M635 190 C 635 330, 380 330, 380 190"/><text class="lbl-s" x="508" y="372" text-anchor="middle" style="fill:#3ddcb0">compare · fix · repeat</text></g>
+  </svg>
+  <pre class="code xs" data-file="gitops/app/instance/encabulator.yaml" data-hl="2,5,6">
+apiVersion: kro.run/v1alpha1
+kind: Encabulator
+# ...
+spec:
+  imageTag: "1.0.4"
+  dbInstanceClass: db.t4g.medium
+  # ...
+  services:
+    - encabulation-control-console
+    # ...
+  </pre>
+ </div>
+ <aside class="notes">
+  <p>⏱ Extra, about 1:00. Not in the 60-minute plan: cut it if the talk runs long.</p>
+  <p>kro has two parts. A ResourceGraphDefinition (RGD) describes the API and the objects behind it. An instance of that API is a small object you write. kro reads the instance, creates everything in the RGD in dependency order, and keeps it in step.</p>
+  <p>Build 1 to 3: our kind is <code>Encabulator</code>. Three fields set the app: the image tag, the database class and the service list. Build 4: change a field and kro updates every object that depends on it.</p>
+  <p>The objects behind it include ACK kinds, so the database is one of the objects kro creates. That is the point of the act.</p>
+ </aside>
+</section>
+
 <section class="slide" data-act="2 · Package" data-mode="none" data-title="One API for the whole stack">
  <h2>One API for the whole stack</h2>
  <svg class="dia" viewBox="0 0 1700 720">
@@ -813,6 +885,34 @@ kubectl get encabulator encabulator -n encabulator -o yaml | yq .status
 </section>
 
 <!-- =============================================================== ACT 3 REPLICATE -->
+<section class="slide" data-act="3 · Replicate" data-mode="none" data-title="Argo CD in one slide">
+ <h2>Argo CD: <span class="accent">Git as the source of truth</span></h2>
+ <div class="cols c64">
+  <svg class="dia" viewBox="0 0 760 620">
+   <g data-step="1"><rect class="box k8s" x="10" y="40" width="230" height="140" rx="18"/><text class="lbl-s" x="125" y="100" text-anchor="middle">Git</text><text class="sm" x="125" y="136" text-anchor="middle">a path on main</text></g>
+   <g data-step="2"><path class="ar argo" d="M240 110 H280"/><rect class="box argo" x="285" y="40" width="190" height="140" rx="18"/><text class="lbl-s" x="380" y="100" text-anchor="middle">Argo CD</text><text class="sm" x="380" y="136" text-anchor="middle">an Application</text></g>
+   <g data-step="3"><path class="ar argo" d="M475 110 H515"/><rect class="box argo" x="520" y="40" width="230" height="140" rx="18"/><text class="lbl-s" x="635" y="100" text-anchor="middle">Cluster</text><text class="sm" x="635" y="136" text-anchor="middle">objects that match Git</text></g>
+   <g data-step="4"><path class="ar argo flow" d="M635 190 C 635 330, 380 330, 380 190"/><text class="lbl-s" x="508" y="372" text-anchor="middle" style="fill:#ef7b4d">compare · fix · repeat</text></g>
+  </svg>
+  <pre class="code xs" data-file="gitops/hub/bootstrap/hub-brownfield.yaml" data-hl="2,3,7,8">
+source:
+  targetRevision: main
+  path: gitops/hub/brownfield
+# ...
+syncPolicy:
+  automated:
+    prune: true
+    selfHeal: true
+  </pre>
+ </div>
+ <aside class="notes">
+  <p>⏱ Extra, about 1:00. Not in the 60-minute plan: cut it if the talk runs long.</p>
+  <p>An Argo CD Application is a Git path plus a destination cluster. Argo CD renders the path and applies it. We have used it since Act 1, and this act adds more clusters.</p>
+  <p>Build 4: <code>selfHeal</code> reverts a manual change in the cluster. <code>prune</code> deletes an object after it leaves Git. So the only way to change the system is a commit.</p>
+  <p>One Application per cluster does not scale to many regions. The next slides show how an ApplicationSet generates an Application for every cell from one template.</p>
+ </aside>
+</section>
+
 <section class="slide" data-act="3 · Replicate" data-mode="none" data-title="Hub and spoke">
  <h2>Hub and spoke</h2>
  <svg class="dia" viewBox="0 0 1700 740">
